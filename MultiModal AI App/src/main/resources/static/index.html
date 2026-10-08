@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision Chat</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #080a10;
+            --panel: #10121a;
+            --input: #20222c;
+            --border: #30323e;
+            --text: #ececf0;
+            --muted: #92939f;
+            --accent: #7957ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+            background: radial-gradient(ellipse at top left, #211543, transparent 45%), var(--bg);
+            color: var(--text);
+        }
+
+        .app {
+            height: 100%;
+            max-width: 1050px;
+            margin: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            background: var(--panel);
+            border: 1px solid #242632;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #7957ff, #367df5);
+            font-size: 20px;
+        }
+
+        .brand-title {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .clear {
+            background: #22242e;
+            color: #d0d1dc;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 9px 12px;
+        }
+
+        .main {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel);
+            border: 1px solid #242632;
+            border-top: 0;
+            border-radius: 0 0 18px 18px;
+            overflow: hidden;
+        }
+
+        .conversation {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 25px;
+        }
+
+        .welcome {
+            text-align: center;
+            margin: 100px auto 35px;
+            max-width: 500px;
+        }
+
+        .welcome-mark {
+            width: 58px;
+            height: 58px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 20px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #7957ff, #367df5);
+            font-size: 26px;
+        }
+
+        .welcome h1 {
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .suggestions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .suggestions button {
+            background: #20222c;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: #c1c2ce;
+            padding: 9px 13px;
+            font-size: 12px;
+        }
+
+        .suggestions button:hover {
+            border-color: var(--accent);
+        }
+
+        .thread {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: #252137;
+        }
+
+        .assistant .avatar {
+            background: #202a27;
+            color: #8bd6b0;
+        }
+
+        .user .avatar {
+            order: 2;
+            background: #2b2b31;
+        }
+
+        .content {
+            max-width: 80%;
+            min-width: 0;
+        }
+
+        .user .content {
+            order: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .message-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin: 0 0 8px 2px;
+        }
+
+        .bubble {
+            font-size: 14px;
+            line-height: 1.75;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .user .bubble {
+            background: #24252b;
+            border: 1px solid #33343c;
+            border-radius: 15px 5px 15px 15px;
+            padding: 12px 15px;
+        }
+
+        .assistant .bubble {
+            padding: 0 2px;
+        }
+
+        .attachment {
+            display: block;
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .composer-wrap {
+            padding: 15px 20px 18px;
+        }
+
+        .pending-image {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px;
+            width: fit-content;
+            max-width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--input);
+        }
+
+        .pending-image.visible {
+            display: flex;
+        }
+
+        .pending-image img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        .file-info {
+            font-size: 12px;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .remove-image {
+            background: transparent;
+            border: 0;
+            color: var(--muted);
+            padding: 5px;
+        }
+
+        .inputbox {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            padding: 10px;
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        .inputbox:focus-within {
+            border-color: #61518c;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: #c1c2ce;
+            font-size: 20px;
+        }
+
+        .icon-btn:hover {
+            background: #303039;
+        }
+
+        .inputbox textarea {
+            flex: 1;
+            min-width: 0;
+            max-height: 150px;
+            resize: none;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 9px 2px;
+        }
+
+        .inputbox textarea::placeholder {
+            color: #777783;
+        }
+
+        .send {
+            background: linear-gradient(135deg, #7957ff, #367df5);
+            color: white;
+        }
+
+        .send:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .hint {
+            text-align: center;
+            color: #777988;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #292a31;
+            border: 1px solid #42434c;
+            color: white;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12px;
+            display: none;
+            max-width: 90%;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .app {
+                padding: 8px;
+            }
+
+            header {
+                padding: 13px;
+            }
+
+            .conversation {
+                padding: 15px;
+            }
+
+            .welcome {
+                margin-top: 70px;
+            }
+
+            .welcome h1 {
+                font-size: 23px;
+            }
+
+            .content {
+                max-width: 88%;
+            }
+
+            .composer-wrap {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="app">
+
+    <header>
+        <div class="brand">
+            <div class="logo">✧</div>
+            <div>
+                <div class="brand-title">Vision Chat</div>
+                <div class="subtitle">Text + Image AI Assistant</div>
+            </div>
+        </div>
+
+        <button class="clear" id="clearBtn" type="button">
+            Clear chat
+        </button>
+    </header>
+
+    <main class="main">
+        <section class="conversation" id="conversation">
+
+            <div class="welcome" id="welcome">
+                <div class="welcome-mark">✧</div>
+                <h1>Ask me anything</h1>
+                <p>
+                    Chat normally or upload an image and ask questions
+                    about what you see.
+                </p>
+
+                <div class="suggestions">
+                    <button type="button" data-prompt="Explain a concept">
+                        Explain a concept
+                    </button>
+                    <button type="button" data-prompt="Read a screenshot">
+                        Read a screenshot
+                    </button>
+                    <button type="button" data-prompt="Debug a screenshot">
+                        Debug a screenshot
+                    </button>
+                    <button type="button" data-prompt="Understand an image">
+                        Understand an image
+                    </button>
+                </div>
+            </div>
+
+            <div class="thread" id="thread"></div>
+        </section>
+
+        <div class="composer-wrap">
+
+            <div class="pending-image" id="pendingImage">
+                <img id="pendingThumb" alt="Selected image preview">
+                <div class="file-info" id="pendingName"></div>
+                <button class="remove-image" id="removeImage" type="button">
+                    ✕
+                </button>
+            </div>
+
+            <form id="chatForm" class="inputbox">
+                <button class="icon-btn" id="attachBtn" type="button"
+                        aria-label="Attach an image" title="Attach image">
+                    +
+                </button>
+
+                <input id="fileInput" type="file" accept="image/*" hidden>
+
+                <textarea id="messageInput" rows="1"
+                          placeholder="Message Vision Chat..."
+                          aria-label="Message Vision Chat"></textarea>
+
+                <button class="icon-btn send" id="sendBtn" type="submit"
+                        aria-label="Send message" title="Send message">
+                    ↑
+                </button>
+            </form>
+
+            <div class="hint">
+                Press Enter to send · Shift + Enter for a new line
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+    const thread = document.getElementById("thread");
+    const conversation = document.getElementById("conversation");
+    const welcome = document.getElementById("welcome");
+
+    const input = document.getElementById("messageInput");
+    const fileInput = document.getElementById("fileInput");
+    const pending = document.getElementById("pendingImage");
+    const pendingThumb = document.getElementById("pendingThumb");
+    const pendingName = document.getElementById("pendingName");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let selectedFile = null;
+    let selectedDataUrl = null;
+
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+
+        setTimeout(() => {
+            toast.classList.remove("show");
+        }, 2500);
+    }
+
+    function addMessage(role, text, image) {
+        welcome.style.display = "none";
+
+        const article = document.createElement("article");
+        article.className = "message " + role;
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = role === "user" ? "◉" : "✧";
+
+        const content = document.createElement("div");
+        content.className = "content";
+
+        const label = document.createElement("div");
+        label.className = "message-label";
+        label.textContent = role === "user" ? "You" : "Vision AI";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        if (image) {
+            const img = document.createElement("img");
+            img.className = "attachment";
+            img.src = image;
+            img.alt = "Image attached to message";
+            bubble.appendChild(img);
+        }
+
+        if (text) {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = text;
+            bubble.appendChild(paragraph);
+        }
+
+        content.append(label, bubble);
+
+        if (role === "user") {
+            article.append(content, avatar);
+        } else {
+            article.append(avatar, content);
+        }
+
+        thread.appendChild(article);
+        conversation.scrollTop = conversation.scrollHeight;
+    }
+
+    function updateSend() {
+        sendBtn.disabled = !input.value.trim() && !selectedFile;
+    }
+
+    function resetImage() {
+        selectedFile = null;
+        selectedDataUrl = null;
+        fileInput.value = "";
+
+        pending.classList.remove("visible");
+        pendingThumb.removeAttribute("src");
+        pendingName.textContent = "";
+
+        updateSend();
+    }
+
+    // Send one normal HTTP request and wait for the complete response.
+    async function sendToBackend(message, imageFile) {
+        const formData = new FormData();
+
+        formData.append("message", message);
+
+        if (imageFile) {
+            formData.append("image", imageFile);
+        }
+
+        // Create the assistant message before making the request.
+        addMessage("assistant", "Thinking...", null);
+
+        const assistantParagraph =
+            thread.lastElementChild.querySelector(".bubble p");
+
+        try {
+            const response = await fetch("http://localhost:8080/api/chat", {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "Accept": "text/plain"
+                }
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(
+                    "HTTP " + response.status +
+                    (errorText ? ": " + errorText : "")
+                );
+            }
+
+            // Wait for the complete response. No streaming reader.
+            const result = await response.text();
+
+            assistantParagraph.textContent =
+                result.trim() || "The backend returned an empty response.";
+
+            conversation.scrollTop = conversation.scrollHeight;
+
+        } catch (error) {
+            assistantParagraph.textContent =
+                "Could not connect to the backend. Check that Spring Boot " +
+                "is running and that POST /api/chat accepts multipart form data. " +
+                "Details: " + error.message;
+
+            showToast("Backend request failed");
+        }
+    }
+
+    document.getElementById("attachBtn").addEventListener("click", () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            showToast("Please choose an image file.");
+            fileInput.value = "";
+            return;
+        }
+
+        if (file.size > 12 * 1024 * 1024) {
+            showToast("Choose an image smaller than 12 MB.");
+            fileInput.value = "";
+            return;
+        }
+
+        selectedFile = file;
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+            selectedDataUrl = reader.result;
+            pendingThumb.src = selectedDataUrl;
+            pendingName.textContent = file.name;
+            pending.classList.add("visible");
+            updateSend();
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById("removeImage")
+        .addEventListener("click", resetImage);
+
+    input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 150) + "px";
+        updateSend();
+    });
+
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            document.getElementById("chatForm").requestSubmit();
+        }
+    });
+
+    document.getElementById("chatForm")
+        .addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const message = input.value.trim();
+
+            if (!message && !selectedFile) return;
+
+            const imageFile = selectedFile;
+            const imagePreview = selectedDataUrl;
+
+            addMessage("user", message, imagePreview);
+
+            input.value = "";
+            input.style.height = "auto";
+
+            resetImage();
+            sendBtn.disabled = true;
+
+            await sendToBackend(message, imageFile);
+
+            updateSend();
+            input.focus();
+        });
+
+    document.getElementById("clearBtn")
+        .addEventListener("click", async () => {
+            try {
+                const response = await fetch(
+                    "http://localhost:8080/api/chat",
+                    { method: "DELETE" }
+                );
+
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status);
+                }
+
+                thread.innerHTML = "";
+                welcome.style.display = "block";
+
+                resetImage();
+                input.value = "";
+                input.style.height = "auto";
+                updateSend();
+
+                showToast("Chat cleared");
+
+            } catch (error) {
+                showToast("Could not clear chat: " + error.message);
+            }
+        });
+
+    document.querySelectorAll("[data-prompt]").forEach(button => {
+        button.addEventListener("click", () => {
+            input.value = button.dataset.prompt;
+            input.focus();
+            updateSend();
+        });
+    });
+
+    updateSend();
+</script>
+</body>
+</html>
